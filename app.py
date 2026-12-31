@@ -199,7 +199,9 @@ class State:
     def add_photo(self, name: str, data: bytes) -> dict:
         name = safe_name(name)
         if Path(name).suffix.lower() not in engine.EXTENSIONS:
-            raise AppError("不支持此文件格式，请选择 JPG、PNG、WebP、TIFF 或 BMP 图片。")
+            raise AppError(
+                f"不支持此文件格式，请选择 {engine.SUPPORTED_FORMATS_TEXT} 图片。"
+            )
         if not data:
             raise AppError("文件内容为空。")
         pid = secrets.token_hex(12)
@@ -208,9 +210,7 @@ class State:
         try:
             path = folder / name
             path.write_bytes(data)
-            with Image.open(path) as raw:
-                if raw.format not in {"JPEG", "PNG", "WEBP", "TIFF", "BMP"}:
-                    raise AppError("无法识别此图片，请选择 JPG、PNG、WebP、TIFF 或 BMP 图片。")
+            # 只要 Pillow 能打开并解码即可，兼容被存成 .jpg/.webp 的 MPO、AVIF 等。
             image = engine.load_image(path)
             if min(image.size) < 16:
                 raise AppError("图片太小，每一边至少需要 16 像素。")

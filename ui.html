@@ -136,11 +136,11 @@ footer{padding:0 23px 13px;color:#938777;font-size:11px;text-align:center}
 <main class="main">
 <aside>
   <section class="card">
-    <input type="file" id="file" accept=".jpg,.jpeg,.png,.webp,.tif,.tiff,.bmp" multiple hidden>
+    <input type="file" id="file" accept=".jpg,.jpeg,.png,.webp,.tif,.tiff,.bmp,.avif,.mpo,.gif,.jp2,.j2k,image/jpeg,image/png,image/webp,image/tiff,image/bmp,image/avif,image/gif,image/jp2" multiple hidden>
     <div class="drop" id="drop" role="button" tabindex="0" aria-label="添加照片">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
       <strong>拖入照片，或点击选择</strong>
-      <p>支持 JPG、PNG、WebP、TIFF、BMP · 可批量添加</p>
+      <p>支持 JPG、PNG、WebP、TIFF、BMP、AVIF、MPO、GIF、JPEG 2000 · 可批量添加</p>
     </div>
   </section>
 
@@ -359,7 +359,7 @@ async function addFiles(fileList){
   try{
     for(const file of files){
       try{
-        if(!/\.(jpe?g|png|webp|tiff?|bmp)$/i.test(file.name))throw new Error(file.name+"：不支持此文件格式。");
+        if(!/\.(jpe?g|png|webp|tiff?|bmp|avif|mpo|gif|jp2|j2k)$/i.test(file.name))throw new Error(file.name+"：不支持此文件格式。");
         if(file.size>100*1024*1024)throw new Error(file.name+"：文件超过 100 MB。");
         const data=await api("/api/upload",{method:"POST",headers:{"Content-Type":"application/octet-stream","X-Filename":encodeURIComponent(file.name)},body:file});
         state.photos.push(data.photo);
