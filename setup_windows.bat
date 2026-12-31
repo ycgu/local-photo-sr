@@ -14,6 +14,7 @@ set "UV_PYTHON_INSTALL_DIR=%~dp0.tools\python"
 set "UV_CACHE_DIR=%~dp0.cache\uv"
 if not exist "%TEMP%" mkdir "%TEMP%"
 if not exist "%~dp0.tools" mkdir "%~dp0.tools"
+call :clear_readonly
 
 echo ==============================================
 echo   Photo Restoration - Portable Setup
@@ -97,6 +98,7 @@ if exist ".env" (
 )
 
 if not exist "output" mkdir "output"
+call :clear_readonly
 echo.
 echo [Done] Portable setup completed successfully!
 echo - Double-click start_app.bat to launch the desktop app.
@@ -106,9 +108,17 @@ pause
 exit /b 0
 
 :fail
+call :clear_readonly
 echo.
 echo [Failed] Setup did not finish. Please check the error message above.
 echo Make sure you have internet access and write permission in this folder.
 echo.
 pause
 exit /b 1
+
+:clear_readonly
+if exist "%~dp0.tools" attrib -r "%~dp0.tools" >nul 2>&1
+if exist "%~dp0.tools" attrib -r "%~dp0.tools\*" /s /d >nul 2>&1
+if exist "%~dp0.venv" attrib -r "%~dp0.venv" >nul 2>&1
+if exist "%~dp0.venv" attrib -r "%~dp0.venv\*" /s /d >nul 2>&1
+exit /b 0

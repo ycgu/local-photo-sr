@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import io
 import json
 import logging
@@ -542,8 +543,28 @@ class State:
             subprocess.Popen(["xdg-open", str(self.output)])
 
     def close(self) -> None:
-        self.logger.removeHandler(self.handler)
-        self.temp.cleanup()
+        try:
+            self.logger.removeHandler(self.handler)
+        except Exception:
+            pass
+        worker = self.worker
+        if worker is not None and worker.is_alive() and worker is not threading.current_thread():
+            worker.join()
+        with self.lock:
+            self.photos.clear()
+            self.job = None
+        gc.collect()
+        work = self.work
+        try:
+            self.temp.cleanup()
+        except Exception:
+            pass
+        if work.exists():
+            for _ in range(5):
+                shutil_rmtree(work)
+                if not work.exists():
+                    break
+                time.sleep(0.2)
 
 
 def shutil_rmtree(path: Path) -> None:
@@ -845,6 +866,42 @@ def apply_windows_taskbar_icon(title_keyword: str = "Photo Restore") -> None:
     threading.Thread(target=_worker, name="win-icon", daemon=True).start()
 
 
+def stop_spawned_browser(proc: subprocess.Popen | None, timeout: float = 4.0) -> None:
+    """Wait for the app browser to exit, then tear down leftover Chromium children."""
+    if proc is None:
+        return
+    deadline = time.monotonic() + timeout
+    while proc.poll() is None and time.monotonic() < deadline:
+        time.sleep(0.1)
+    if proc.poll() is not None:
+        return
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+        else:
+            proc.terminate()
+    except OSError:
+        pass
+    try:
+        proc.wait(timeout=3)
+        return
+    except Exception:
+        pass
+    try:
+        proc.kill()
+    except OSError:
+        pass
+    try:
+        proc.wait(timeout=2)
+    except Exception:
+        pass
+
+
 def open_window(url: str) -> subprocess.Popen | None:
     profile = APP_DIR / ".cache" / "browser"
     for browser in browser_candidates():
@@ -883,6 +940,7 @@ def main(argv: list[str] | None = None) -> int:
     server = Server(("127.0.0.1", args.port), state)
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     stopped = threading.Event()
+    browser_proc: subprocess.Popen | None = None
 
     def monitor() -> None:
         while not stopped.wait(0.5):
@@ -899,7 +957,7 @@ def main(argv: list[str] | None = None) -> int:
         if sys.stdout:
             print(f"照片修复已启动：{url}", flush=True)
         if not args.no_browser:
-            open_window(url)
+            browser_proc = open_window(url)
             threading.Thread(target=monitor, daemon=True).start()
         server.serve_forever(poll_interval=0.3)
     except KeyboardInterrupt:
@@ -909,6 +967,7 @@ def main(argv: list[str] | None = None) -> int:
         server.server_close()
         if state.worker and state.worker.is_alive():
             state.worker.join()
+        stop_spawned_browser(browser_proc)
         state.close()
     return 0
 

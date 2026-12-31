@@ -33,8 +33,15 @@ PyInstaller 需要在 Windows 上构建 Windows 程序。重新构建时，之�
 | `output\` | 默认保存所有修复成品 |
 | `.cache\` | 临时图片和程序专用的浏览器缓存，关闭程序后可删除 |
 | `.venv\` | 源码版使用的本地 Python 环境，EXE 版不需要 |
+| `.tools\` | 未检测到系统 Python 时，由 `setup_windows.bat` 下载的便携工具和 Python |
 
 程序启动和运行时不会主动把配置写入用户主目录、`%APPDATA%` 或 Windows 注册表。使用“另存成品”时，可以自行选择保存位置。请把程序放在可写目录，不要放在 `Program Files` 等受保护目录中。
+
+## 卸载 / Uninstall
+
+这是便携式程序，没有独立的卸载向导。先关闭程序窗口，再直接删除整个工具文件夹即可。`output\` 和 `restored\` 里的成品不会随程序自动清理，需要保留的图片请先自行备份。
+
+如果 Windows 提示文件夹正在使用（“正在由其他程序使用”）或拒绝访问（“文件夹访问被拒绝”），先双击 `cleanup_env.bat`。它只会结束本文件夹 `.venv` / `.tools` 内的 Python 进程，以及仍占用本文件夹浏览器缓存的窗口，然后删除 `.venv`、`.tools` 和 `.cache`。它不会删除 `output\`、`restored\`、`.env` 或源码文件。清理完成后即可删除整个文件夹；若要重新安装，再运行一次 `setup_windows.bat`。
 
 ## 拖拽使用
 
