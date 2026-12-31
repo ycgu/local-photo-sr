@@ -1,0 +1,28 @@
+# Secrets & local config
+.env
+.env.local
+
+# Local Python & portable toolchains
+.venv/
+.tools/
+__pycache__/
+*.py[cod]
+.cache/
+
+# Browser app profile & runtime state
+.edge_profile/
+.browser_profile/
+*.log
+
+# Outputs & user photos
+output/
+restored/
+
+# Packaging artifacts
+build/
+dist/
+*.spec
+
+# OS junk
+.DS_Store
+Thumbs.db
