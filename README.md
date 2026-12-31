@@ -41,7 +41,7 @@ PyInstaller 需要在 Windows 上构建 Windows 程序。重新构建时，之�
 - `run_restore.bat`：快速模式，默认输出 2K。
 - `run_restore_tiled.bat`：极致细节模式，默认输出 2K。
 
-可以一次拖入一张照片、多张照片或一个文件夹。处理文件夹时不会进入子文件夹。支持 JPG、PNG、WEBP、TIFF 和 BMP；iPhone 的 HEIC 照片请先导出为 JPG。
+可以一次拖入一张照片、多张照片或一个文件夹。处理文件夹时不会进入子文件夹。支持 JPG、PNG、WEBP、TIFF、BMP、AVIF、MPO、GIF 和 JPEG 2000（`.jp2` / `.j2k`）。部分相机或应用会把 MPO、AVIF 存成 `.jpg` / `.webp`，程序会按实际图片内容读取。iPhone 的 HEIC 照片请先导出为 JPG。
 
 **两个拖拽脚本默认会移除可见水印。** 如果不想去水印，请使用下面的命令行（命令行默认保留水印），也可以在命令行调用拖拽脚本时追加 `--keep-watermark`：
 

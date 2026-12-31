@@ -27,7 +27,11 @@ APP_DIR = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False
            else Path(__file__).resolve().parent)
 DEFAULT_MODEL = "gemini-nano-banana-2.1"
 KEY_PLACEHOLDER = "把你的API密钥填在这里"
-EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp"}
+EXTENSIONS = {
+    ".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp",
+    ".avif", ".mpo", ".gif", ".jp2", ".j2k",
+}
+SUPPORTED_FORMATS_TEXT = "JPG、PNG、WEBP、TIFF、BMP、AVIF、MPO、GIF、JPEG 2000"
 LONG_SIDE = {"1K": 1280, "2K": 2560, "4K": 3840, "6K": 5120, "8K": 7680}
 DEFAULT_WM_BOX = (0.68, 0.88, 1.0, 1.0)
 MAX_PIXELS = 100_000_000
@@ -37,6 +41,21 @@ BASE_RATIOS = ("1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", 
 WIDE_RATIOS = ("1:4", "4:1", "1:8", "8:1")
 
 LOG = logging.getLogger("restore_photo")
+
+
+def _register_optional_image_plugins() -> None:
+    """若已安装可选解码库，则向 Pillow 注册对应格式。"""
+    try:
+        from pillow_heif import register_heif_opener
+    except Exception:
+        return
+    try:
+        register_heif_opener()
+    except Exception:
+        LOG.debug("pillow_heif is installed but could not be registered.", exc_info=True)
+
+
+_register_optional_image_plugins()
 
 
 class RestoreError(Exception):
@@ -112,6 +131,10 @@ def convert_to_srgb(source: Image.Image) -> Image.Image:
 
 def load_image(path: Path | io.BytesIO) -> Image.Image:
     with Image.open(path) as im:
+        # MPO、GIF 等多帧图片只读取第一帧。
+        n_frames = getattr(im, "n_frames", 1) or 1
+        if n_frames > 1:
+            im.seek(0)
         im.load()
         return convert_to_srgb(im)
 
@@ -1753,7 +1776,7 @@ def collect_inputs(inputs: list[Path]) -> list[tuple[Path, Path]]:
             if item.suffix.lower() not in EXTENSIONS:
                 raise RestoreError(
                     f"不支持的文件格式：{item.name}。"
-                    "支持 JPG、PNG、WEBP、TIFF、BMP；iPhone HEIC 请先转换为 JPG。"
+                    f"支持 {SUPPORTED_FORMATS_TEXT}；iPhone HEIC 请先转换为 JPG。"
                 )
             files = [item]
             default_out = APP_DIR / "output"
